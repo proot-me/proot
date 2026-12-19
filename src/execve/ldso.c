@@ -54,7 +54,7 @@ bool is_env_name(const char *variable, const char *name)
  * error occured.
  */
 int compare_xpointee_env(ArrayOfXPointers *envp, size_t index,
-			 const char *reference)
+			 const void *reference)
 {
     char *value;
     int status;

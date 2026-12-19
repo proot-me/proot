@@ -39,7 +39,7 @@ extern int rebuild_host_ldso_paths(Tracee * tracee,
 				   ArrayOfXPointers * envp);
 
 extern int compare_xpointee_env(ArrayOfXPointers * envp, size_t index,
-				const char *name);
+				const void *name);
 
 extern bool is_env_name(const char *variable, const char *name);
 
