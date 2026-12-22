@@ -408,7 +408,7 @@ expand_runner(Tracee *tracee, char host_path[PATH_MAX],
      * Environment variables should be compared with the "name" part of
      * the "name=value" string format.
      */
-    envp->compare_xpointee = (compare_xpointee_t) compare_xpointee_env;
+    envp->compare_xpointee = compare_xpointee_env;
 
     /*
      * No need to adjust argv[] if it's a host binary (a.k.a mixed-mode).

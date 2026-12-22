@@ -307,6 +307,26 @@ int resize_array_of_xpointers(ArrayOfXPointers *array, size_t index,
     return 0;
 }
 
+static int read_xpointee_as_string_cb(ArrayOfXPointers *array,
+				      size_t index, void **object)
+{
+    char *string;
+    int status;
+
+    status = read_xpointee_as_string(array, index, &string);
+    if (status < 0)
+	return status;
+
+    *object = string;
+    return status;
+}
+
+static int write_xpointee_as_string_cb(ArrayOfXPointers *array,
+				       size_t index, const void *object)
+{
+    return write_xpointee_as_string(array, index, object);
+}
+
 /**
  * Copy into *@array_ the pointer array pointed to by @reg from
  * @tracee's memory space.  Only the first @nb_entries are copied,
@@ -348,9 +368,9 @@ int fetch_array_of_xpointers(Tracee *tracee, ArrayOfXPointers **array_,
     array->length = i;
 
     /* By default, assume it is an array of string pointers.  */
-    array->read_xpointee = (read_xpointee_t) read_xpointee_as_string;
+    array->read_xpointee = read_xpointee_as_string_cb;
     array->sizeof_xpointee = sizeof_xpointee_as_string;
-    array->write_xpointee = (write_xpointee_t) write_xpointee_as_string;
+    array->write_xpointee = write_xpointee_as_string_cb;
 
     /* By default, use generic callbacks: they rely on
      * array->read_xpointee() and array->sizeof_xpointee().  */
