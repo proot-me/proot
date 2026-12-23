@@ -203,7 +203,7 @@ static int remove_temp_directory2(const char *path)
     cwd = malloc(PATH_MAX);
     getcwd(cwd, PATH_MAX);
 #else
-    cwd = get_current_dir_name();
+    cwd = getcwd(NULL, 0);
 #endif
 
     status = chmod(path, 0700);
