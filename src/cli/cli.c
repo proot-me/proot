@@ -33,8 +33,8 @@
 #include <errno.h>		/* errno(3), */
 #include <limits.h>		/* INT_MAX, */
 
-/* execinfo.h is GNU extension, disable it not using glibc */
-#if defined(__GLIBC__)
+/* execinfo.h is a GNU extension; also absent on uClibc-ng without backtrace */
+#if defined(__GLIBC__) && (!defined(__UCLIBC__) || defined(__UCLIBC_HAS_BACKTRACE__))
 #include <execinfo.h>		/* backtrace_symbols(3), */
 #endif
 
@@ -567,8 +567,8 @@ const char *expand_front_variable(TALLOC_CTX *context, const char *string)
  * to enable this mechanism.  */
 
 /* since we rely on GLIBC extensions, disable all of this code if
- * __GLIBC__ is not defined */
-#if defined(__GLIBC__)
+ * __GLIBC__ is not defined or uClibc-ng lacks backtrace support */
+#if defined(__GLIBC__) && (!defined(__UCLIBC__) || defined(__UCLIBC_HAS_BACKTRACE__))
 static int indent_level = 0;
 
 void __cyg_profile_func_enter(void *this_function,
