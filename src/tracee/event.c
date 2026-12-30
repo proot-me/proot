@@ -94,8 +94,13 @@ int launch_process(Tracee *tracee, char *const argv[])
 
 	/* Improve performance by using seccomp mode 2, unless
 	 * this support is explicitly disabled.  */
-	if (getenv("PROOT_NO_SECCOMP") == NULL)
-	    (void) enable_syscall_filtering(tracee);
+	if (getenv("PROOT_NO_SECCOMP") == NULL) {
+	    status = enable_syscall_filtering(tracee);
+	    if (status < 0)
+		VERBOSE(tracee, 1,
+			"ptrace acceleration (seccomp mode 2) failed: %s",
+			strerror(-status));
+	}
 
 	/* Now process is ptraced, so the current rootfs is already the
 	 * guest rootfs.  Note: Valgrind can't handle execve(2) on
@@ -495,18 +500,29 @@ static int handle_tracee_event_kernel_4_8(Tracee *tracee,
 	case SIGTRAP | PTRACE_EVENT_SECCOMP2 << 8:
 	case SIGTRAP | PTRACE_EVENT_SECCOMP << 8:
 
-	    if (!seccomp_detected && seccomp_enabled) {
-		VERBOSE(tracee, 1,
-			"ptrace acceleration (seccomp mode 2) enabled");
-		tracee->seccomp = ENABLED;
-		seccomp_detected = true;
-	    }
-
 	    if (signal == (SIGTRAP | PTRACE_EVENT_SECCOMP2 << 8)
 		|| signal == (SIGTRAP | PTRACE_EVENT_SECCOMP << 8)) {
 
 		unsigned long flags = 0;
 		signal = 0;
+
+		if (!seccomp_detected && seccomp_enabled) {
+		    VERBOSE(tracee, 1,
+			    "ptrace acceleration (seccomp mode 2) enabled");
+		    tracee->seccomp = ENABLED;
+		    seccomp_detected = true;
+
+		    /* On Linux >= 4.8, when PTRACE_SYSCALL is active the
+		     * syscall-enter stop (SIGTRAP | 0x80) already ran
+		     * translate_syscall() before PTRACE_EVENT_SECCOMP.
+		     * Finish this syscall's exit stop under PTRACE_SYSCALL
+		     * and switch to PTRACE_CONT on sysexit.  */
+		    if (!IS_IN_SYSENTER(tracee)) {
+			tracee->restart_how = PTRACE_SYSCALL;
+			tracee->sysexit_pending = true;
+			break;
+		    }
+		}
 
 		/* Use the common ptrace flow if seccomp was
 		 * explicitly disabled for this tracee.  */
